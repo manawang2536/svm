@@ -19,7 +19,6 @@ const UI = (() => {
       { section: 'บริการและชุมชน' },
       { id: 'parcels', label: 'จัดการพัสดุ', icon: 'package', subtitle: 'รับฝากและส่งมอบพัสดุให้ลูกบ้าน' },
       { id: 'visitors', label: 'ผู้มาติดต่อ (Visitor)', icon: 'shield-check', subtitle: 'ประวัติการเข้า-ออกผู้มาติดต่อภายในโครงการ' },
-      { id: 'facilities', label: 'จองพื้นที่ส่วนกลาง', icon: 'calendar-check', subtitle: 'อนุมัติและจัดการตารางการใช้สโมสรและสิ่งอำนวยความสะดวก' },
       { id: 'announcements', label: 'ประกาศข่าวสาร', icon: 'megaphone', subtitle: 'เผยแพร่ข่าวสาร กิจกรรม และประกาศสำคัญถึงลูกบ้าน' },
       { section: 'ตั้งค่าระบบ' },
       { id: 'users', label: 'จัดการผู้ใช้งาน', icon: 'users', subtitle: 'สร้างบัญชีลูกบ้าน/เจ้าหน้าที่ รีเซ็ตรหัสผ่าน และเชื่อม LINE User ID' },
@@ -29,10 +28,9 @@ const UI = (() => {
     ],
     staff: [
       { section: 'งานปฏิบัติการ' },
-      { id: 'dashboard', label: 'แดชบอร์ดเจ้าหน้าที่', icon: 'layout-dashboard', subtitle: 'คิวงานซ่อมบำรุง พัสดุรอส่งมอบ และคำขอพื้นที่ส่วนกลาง' },
+      { id: 'dashboard', label: 'แดชบอร์ดเจ้าหน้าที่', icon: 'layout-dashboard', subtitle: 'คิวงานซ่อมบำรุงและพัสดุรอส่งมอบ' },
       { id: 'maintenance', label: 'คิวงานแจ้งซ่อม', icon: 'wrench', subtitle: 'รับเรื่อง อัปเดตสถานะ และบันทึกผลการซ่อมบำรุง' },
       { id: 'parcels', label: 'รับ-ส่งมอบพัสดุ', icon: 'package', subtitle: 'บันทึกพัสดุเข้าใหม่และยืนยันการรับพัสดุ' },
-      { id: 'facilities', label: 'ตารางจองพื้นที่ส่วนกลาง', icon: 'calendar-check', subtitle: 'ตรวจสอบและอนุมัติการจองสโมสร' },
       { section: 'ข้อมูลอ้างอิง' },
       { id: 'units', label: 'ทำเนียบบ้านและลูกบ้าน', icon: 'home', subtitle: 'ค้นหาข้อมูลบ้านเลขที่และเบอร์ติดต่อลูกบ้าน' },
       { id: 'announcements', label: 'ประกาศข่าวสาร', icon: 'megaphone', subtitle: 'ประกาศแจ้งเตือนและข่าวสารโครงการ' }
@@ -45,8 +43,7 @@ const UI = (() => {
       { id: 'maintenance', label: 'แจ้งซ่อมออนไลน์', icon: 'wrench', subtitle: 'ส่งคำร้องแจ้งซ่อมและติดตามความคืบหน้า' },
       { section: 'บริการลูกบ้าน' },
       { id: 'parcels', label: 'พัสดุของฉัน', icon: 'package', subtitle: 'ตรวจสอบพัสดุที่รอรับ ณ สำนักงานนิติบุคคล' },
-      { id: 'visitors', label: 'ลงทะเบียนผู้มาติดต่อ', icon: 'user-check', subtitle: 'แจ้งรายชื่อผู้มาติดต่อล่วงหน้าเพื่อความสะดวกรวดเร็ว' },
-      { id: 'facilities', label: 'จองพื้นที่ส่วนกลาง', icon: 'calendar-check', subtitle: 'จองห้องประชุม สนามเทนนิส และพื้นที่สโมสร' },
+      { id: 'visitors', label: 'ลงทะเบียนผู้มาติดต่อ', icon: 'user-check', subtitle: 'แจ้งรายชื่อผู้มาติดต่อล่วงหน้าและยืนยันผู้มาติดต่อ' },
       { id: 'announcements', label: 'ประกาศจากนิติบุคคล', icon: 'megaphone', subtitle: 'ติดตามข่าวสารและกำหนดการสำคัญของหมู่บ้าน' }
     ],
     security: [

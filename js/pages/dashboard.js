@@ -161,11 +161,11 @@
           </div>
           <div class="stat-card">
             <div class="stat-top">
-              <span class="stat-label">คำขอจองสโมสรรออนุมัติ</span>
-              <div class="stat-icon success"><i data-lucide="calendar-check"></i></div>
+              <span class="stat-label">งานซ่อมที่ปิดงานแล้ว</span>
+              <div class="stat-icon success"><i data-lucide="check-circle-2"></i></div>
             </div>
-            <div class="stat-value">${s.pendingBookings} รายการ</div>
-            <div class="stat-sub">ตรวจสอบตารางการใช้พื้นที่</div>
+            <div class="stat-value">${s.completedJobs} งาน</div>
+            <div class="stat-sub">ดำเนินการซ่อมบำรุงเสร็จสมบูรณ์</div>
           </div>
         </div>
 
@@ -328,13 +328,13 @@
             <div class="stat-value">${s.openMaint} รายการ</div>
             <div class="stat-sub">ติดตามสถานะแบบเรียลไทม์</div>
           </div>
-          <div class="stat-card">
+          <div class="stat-card" style="cursor:pointer" onclick="App.navigate('visitors')">
             <div class="stat-top">
-              <span class="stat-label">การจองพื้นที่ส่วนกลาง</span>
-              <div class="stat-icon success"><i data-lucide="calendar-check"></i></div>
+              <span class="stat-label">ผู้มาติดต่อที่รอยืนยัน</span>
+              <div class="stat-icon success"><i data-lucide="user-check"></i></div>
             </div>
-            <div class="stat-value">${s.upcomingBookings} รายการ</div>
-            <div class="stat-sub">รายการที่จองไว้ล่วงหน้า</div>
+            <div class="stat-value">${pendingVisits.length} ราย</div>
+            <div class="stat-sub">${pendingVisits.length > 0 ? 'กดยืนยันผู้มาติดต่อบ้านของคุณ' : 'ไม่มีผู้มาติดต่อที่รอยืนยัน'}</div>
           </div>
         </div>
 
