@@ -390,6 +390,56 @@
     `;
   }
 
+  let html2canvasPromise = null;
+  function ensureHtml2Canvas() {
+    if (window.html2canvas) return Promise.resolve(window.html2canvas);
+    if (html2canvasPromise) return html2canvasPromise;
+    html2canvasPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+      s.onload = () => (window.html2canvas ? resolve(window.html2canvas) : reject(new Error('โหลดเครื่องมือสร้างรูปภาพไม่สำเร็จ')));
+      s.onerror = () => reject(new Error('ไม่สามารถโหลดไลบรารีสร้างรูปภาพได้ กรุณาตรวจสอบอินเทอร์เน็ต'));
+      document.head.appendChild(s);
+    });
+    return html2canvasPromise;
+  }
+
+  async function downloadReceiptAsImage(invoiceNo, btnEl) {
+    const target = document.querySelector('#printable-receipt .receipt-paper') || document.getElementById('printable-receipt');
+    if (!target) return;
+    const origHtml = btnEl ? btnEl.innerHTML : '';
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<span class="mini-spinner"></span><span>กำลังสร้างรูปภาพ...</span>';
+    }
+    try {
+      const h2c = await ensureHtml2Canvas();
+      const canvas = await h2c(target, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: '#FFFFFF',
+        logging: false
+      });
+      const dataUrl = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `Receipt_${String(invoiceNo || 'SVM').replace(/[^a-zA-Z0-9_-]/g, '_')}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      UI.toast(`บันทึกรูปภาพใบเสร็จ ${invoiceNo} เรียบร้อยแล้ว`, 'success');
+    } catch (err) {
+      UI.toast('ไม่สามารถบันทึกเป็นรูปภาพได้: ' + err.message, 'error');
+    } finally {
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.innerHTML = origHtml;
+        UI.refreshIcons();
+      }
+    }
+  }
+
   async function openReceiptModal(bill) {
     let st = App.getSettings();
     if (!st || !st.village_name) {
@@ -399,16 +449,23 @@
 
     UI.openModal({
       title: `ใบเสร็จรับเงิน — ${bill.invoice_no}`,
-      subtitle: 'รูปแบบใบเสร็จรับเงินอย่างเป็นทางการ (รองรับการพิมพ์และบันทึก PDF)',
+      subtitle: 'รูปแบบใบเสร็จรับเงินอย่างเป็นทางการ (รองรับการบันทึกเป็นรูปภาพ PNG และพิมพ์ PDF)',
       bodyHtml: `
-        <div class="no-print" style="display:flex;justify-content:flex-end;gap:10px;margin-bottom:14px">
+        <div class="no-print" style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+          <button type="button" id="receipt-save-img-btn" class="btn btn-gold btn-sm">
+            <i data-lucide="image-down"></i><span>บันทึกเป็นรูปภาพ (PNG)</span>
+          </button>
           <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
             <i data-lucide="printer"></i><span>พิมพ์ / บันทึกเป็น PDF</span>
           </button>
           <button type="button" class="btn btn-outline btn-sm" onclick="UI.closeModal()">ปิดหน้าต่าง</button>
         </div>
         <div id="printable-receipt">${buildReceiptPaperHtml(bill, st)}</div>
-      `
+      `,
+      onMount: (body) => {
+        const imgBtn = body.querySelector('#receipt-save-img-btn');
+        if (imgBtn) imgBtn.addEventListener('click', () => downloadReceiptAsImage(bill.invoice_no, imgBtn));
+      }
     });
 
     const box = document.getElementById('modal-box');
