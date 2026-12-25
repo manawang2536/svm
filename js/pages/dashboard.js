@@ -249,6 +249,35 @@
     if (data.role === 'resident') {
       const s = data.stats;
       const u = data.unit || {};
+      const pendingVisits = data.pendingVisits || [];
+      const pendingVisitsHtml = pendingVisits.length === 0 ? '' : `
+        <div class="card" style="border:2px solid var(--gold);background:linear-gradient(135deg,#FFFDF7 0%,#FFFFFF 100%);margin-bottom:20px;box-shadow:var(--shadow-sm)">
+          <div class="card-header" style="border-bottom-color:rgba(214,181,109,0.28)">
+            <h4 class="card-title" style="color:var(--navy)"><i data-lucide="bell-ring" style="color:var(--gold-dark)"></i>มีผู้มาติดต่อบ้าน ${esc(u.unit_number || '')} ขณะนี้ (${pendingVisits.length} ราย) — กรุณากดยืนยัน</h4>
+          </div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+            ${pendingVisits.map(v => `
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;background:#fff;border:1px solid var(--border)">
+                <div>
+                  <div style="font-size:16px;font-weight:700;color:var(--navy)">${esc(v.visitor_name)} <span style="font-weight:600;color:var(--gold-dark)">• ทะเบียน ${esc(v.vehicle_plate || '-')}</span></div>
+                  <div style="font-size:13.5px;color:var(--text-secondary);margin-top:2px">${esc(v.purpose)} • ผ่านป้อมเมื่อ ${UI.formatDateTime(v.check_in_at)} • รหัส ${esc(v.pass_code)}</div>
+                </div>
+                <div class="action-group" style="flex-wrap:wrap">
+                  <button type="button" class="btn btn-success" onclick="Views.respondVisitor('${esc(v.id)}', 'confirm')">
+                    <i data-lucide="check-circle-2"></i><span>ยืนยันมาติดต่อแล้ว</span>
+                  </button>
+                  <button type="button" class="btn btn-outline" onclick="Views.respondVisitor('${esc(v.id)}', 'not_home')">
+                    <i data-lucide="home"></i><span>ไม่อยู่บ้าน</span>
+                  </button>
+                  <button type="button" class="btn btn-ghost-danger" onclick="Views.respondVisitor('${esc(v.id)}', 'wrong_house')">
+                    <i data-lucide="alert-triangle"></i><span>มาผิดบ้าน / ไม่รู้จัก</span>
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
       container.innerHTML = `
         <div class="unit-hero">
           <div>
@@ -271,6 +300,8 @@
             </button>
           </div>
         </div>
+
+        ${pendingVisitsHtml}
 
         <div class="stats-grid">
           <div class="stat-card ${s.totalDue > 0 ? 'highlight' : ''}">
@@ -433,7 +464,15 @@
                           <td><span class="cell-primary">บ้าน ${esc(v.unit_number)}</span></td>
                           <td>
                             ${UI.statusBadge(v.status)}
-                            ${v.resident_stamped ? `<div style="margin-top:4px">${UI.badge('success', 'เจ้าของบ้านสแกนแล้ว ✓')}</div>` : `<div style="margin-top:4px">${UI.badge('warning', 'รอเจ้าของบ้านสแกน')}</div>`}
+                            <div style="margin-top:4px">
+                              ${v.resident_response === 'confirmed'
+                                ? UI.badge('success', 'เจ้าของบ้านยืนยันแล้ว ✓')
+                                : v.resident_response === 'not_home'
+                                  ? UI.badge('navy', 'บ้านแจ้งไม่อยู่บ้าน')
+                                  : v.resident_response === 'wrong_house'
+                                    ? UI.badge('danger', '🚨 มาผิดบ้าน / ไม่รู้จัก!')
+                                    : UI.badge('warning', 'รอเจ้าของบ้านยืนยัน')}
+                            </div>
                           </td>
                           <td>
                             ${v.status === 'pre_approved'
@@ -493,7 +532,15 @@
   }
 
 
-  Object.assign(window.Views, { renderDashboard, openCreateBillModal, openPayBillModal, openUpdateMaintModal, openCreateMaintModal, openCreateParcelModal, openCreateVisitorModal, confirmPickupParcel, visitorCheckIn, visitorCheckOut });
+  async function respondVisitor(id, action) {
+    try {
+      const res = await API.put(`/api/visitors/${id}/stamp`, { action });
+      UI.toast(res.message, action === 'wrong_house' ? 'info' : 'success');
+      App.reloadCurrentView();
+    } catch (err) { UI.toast(err.message, 'error'); }
+  }
+
+  Object.assign(window.Views, { renderDashboard, openCreateBillModal, openPayBillModal, openUpdateMaintModal, openCreateMaintModal, openCreateParcelModal, openCreateVisitorModal, confirmPickupParcel, visitorCheckIn, visitorCheckOut, respondVisitor });
 
   document.addEventListener('DOMContentLoaded', () => {
     App.bootPage('dashboard', renderDashboard);

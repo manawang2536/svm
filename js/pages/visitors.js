@@ -24,6 +24,16 @@
     ).join('');
   }
 
+  function residentResponseBadge(v) {
+    const r = v.resident_response || (v.resident_stamped ? 'confirmed' : 'pending');
+    if (r === 'confirmed') return UI.badge('success', `✅ เจ้าของบ้านยืนยันแล้ว${v.resident_stamped_at ? ' (' + UI.formatDateTime(v.resident_stamped_at) + ')' : ''}`);
+    if (r === 'not_home') return UI.badge('navy', '🏠 บ้านปลายทางแจ้งว่าไม่อยู่บ้าน');
+    if (r === 'wrong_house') return UI.badge('danger', '🚨 บ้านแจ้งว่ามาผิดบ้าน / ไม่รู้จัก!');
+    if (r === 'checkout_not_found') return UI.badge('muted', '🏠 ออกแล้ว (ไม่พบเจ้าของบ้าน)');
+    if (r === 'checkout_wrong_house') return UI.badge('muted', '↩️ ออกแล้ว (มาผิดบ้าน)');
+    return v.status === 'checked_out' ? '' : UI.badge('warning', '⏳ รอเจ้าของบ้านกดยืนยัน');
+  }
+
   let gateState = {
     activeTab: 'entry', // 'entry' | 'inside' | 'pre'
     selectedUnitId: '',
@@ -94,7 +104,7 @@
         ? `<div class="card">${UI.emptyStateHtml({ icon: 'shield-check', title: 'ไม่มีรถผู้มาติดต่อค้างในโครงการ', message: 'รถทุกคันออกจากโครงการเรียบร้อยแล้ว' })}</div>`
         : `<div class="gate-cards-grid">
             ${insideList.map(v => `
-              <div class="gate-visitor-card">
+              <div class="gate-visitor-card" style="${v.resident_response === 'wrong_house' ? 'border:2px solid var(--danger);background:#FFF8F8' : ''}">
                 <div class="gate-visitor-top">
                   <div>
                     <div class="gate-plate-big">${esc(v.vehicle_plate || '-')}</div>
@@ -103,17 +113,16 @@
                   </div>
                   <div class="gate-unit-pill">บ้าน ${esc(v.unit_number)}</div>
                 </div>
-                <div>
-                  ${v.resident_stamped
-                    ? UI.badge('success', `✅ เจ้าของบ้านสแกนประทับตราแล้ว (${UI.formatDateTime(v.resident_stamped_at)})`)
-                    : UI.badge('warning', '⏳ รอเจ้าของบ้านปลายทางสแกนประทับตรา (E-Stamp)')}
-                </div>
-                <div style="display:grid;grid-template-columns:auto 1fr;gap:8px">
-                  <button type="button" class="btn btn-outline" style="min-height:52px" onclick='Views.openVisitorPassModal(${JSON.stringify(v).replace(/'/g, "&#39;")})'>
+                <div>${residentResponseBadge(v)}</div>
+                <div style="display:grid;grid-template-columns:auto auto 1fr;gap:8px">
+                  <button type="button" class="btn btn-outline" style="min-height:52px" title="แสดง QR บัตรผ่าน" onclick='Views.openVisitorPassModal(${JSON.stringify(v).replace(/'/g, "&#39;")})'>
                     <i data-lucide="qr-code"></i><span>QR</span>
                   </button>
-                  <button type="button" class="btn btn-success gate-action-big" onclick="Views.visitorCheckOut('${esc(v.id)}')">
-                    <i data-lucide="log-out"></i><span>รถออกแล้ว (Check-Out)</span>
+                  <button type="button" class="btn ${v.resident_response === 'wrong_house' ? 'btn-gold' : 'btn-outline'}" style="min-height:52px" onclick="Views.openChangeUnitModal('${esc(v.id)}', '${esc(v.unit_number)}', '${esc(v.pass_code)}')">
+                    <i data-lucide="arrow-left-right"></i><span>เปลี่ยนบ้าน</span>
+                  </button>
+                  <button type="button" class="btn btn-success gate-action-big" onclick="Views.visitorCheckOut('${esc(v.id)}', '${esc(v.resident_response || 'pending')}')">
+                    <i data-lucide="log-out"></i><span>รถออกแล้ว</span>
                   </button>
                 </div>
               </div>
@@ -276,8 +285,41 @@
     const { visitors } = await API.get(`/api/visitors?${qs}`);
     const canGate = user.role !== 'resident';
     const pg = UI.paginate(visitors, filters.page || 1, filters.pageSize || 10);
+    const pendingForResident = user.role === 'resident'
+      ? visitors.filter(v => v.status === 'checked_in' && (v.resident_response || 'pending') === 'pending')
+      : [];
+
+    const residentBannerHtml = pendingForResident.length === 0 ? '' : `
+      <div class="card" style="border:2px solid var(--gold);background:linear-gradient(135deg,#FFFDF7 0%,#FFFFFF 100%);margin-bottom:18px">
+        <div class="card-header" style="border-bottom-color:rgba(214,181,109,0.28)">
+          <h4 class="card-title"><i data-lucide="bell-ring" style="color:var(--gold-dark)"></i>ผู้มาติดต่อที่กำลังรอคุณยืนยัน (${pendingForResident.length} ราย)</h4>
+        </div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+          ${pendingForResident.map(v => `
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;background:#fff;border:1px solid var(--border)">
+              <div>
+                <div style="font-size:16px;font-weight:700;color:var(--navy)">${esc(v.visitor_name)} <span style="color:var(--gold-dark)">• ทะเบียน ${esc(v.vehicle_plate || '-')}</span></div>
+                <div style="font-size:13.5px;color:var(--text-secondary)">${esc(v.purpose)} • ผ่านป้อมเมื่อ ${UI.formatDateTime(v.check_in_at)} • รหัส ${esc(v.pass_code)}</div>
+              </div>
+              <div class="action-group" style="flex-wrap:wrap">
+                <button type="button" class="btn btn-success" onclick="Views.residentStampVisitor('${esc(v.id)}', '${esc(v.pass_code)}', 'confirm')">
+                  <i data-lucide="check-circle-2"></i><span>ยืนยันมาติดต่อแล้ว</span>
+                </button>
+                <button type="button" class="btn btn-outline" onclick="Views.residentStampVisitor('${esc(v.id)}', '${esc(v.pass_code)}', 'not_home')">
+                  <i data-lucide="home"></i><span>ไม่อยู่บ้าน</span>
+                </button>
+                <button type="button" class="btn btn-ghost-danger" onclick="Views.residentStampVisitor('${esc(v.id)}', '${esc(v.pass_code)}', 'wrong_house')">
+                  <i data-lucide="alert-triangle"></i><span>มาผิดบ้าน / ไม่รู้จัก</span>
+                </button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
 
     container.innerHTML = `
+      ${residentBannerHtml}
       <div class="card">
         <div class="toolbar">
           <div class="toolbar-filters">
@@ -327,23 +369,19 @@
                       </td>
                       <td>
                         ${UI.statusBadge(v.status)}
-                        <div style="margin-top:4px">
-                          ${v.resident_stamped
-                            ? UI.badge('success', `ประทับตราแล้ว ✓`)
-                            : (v.status !== 'checked_out' ? UI.badge('warning', 'รอเจ้าของบ้านสแกน') : '')}
-                        </div>
+                        <div style="margin-top:4px">${residentResponseBadge(v)}</div>
                       </td>
                       <td>
                         <div class="action-group">
                           ${v.status !== 'checked_out' ? `<button type="button" class="btn btn-outline btn-sm" onclick='Views.openVisitorPassModal(${JSON.stringify(v).replace(/'/g, "&#39;")})'><i data-lucide="qr-code"></i><span>บัตรผ่าน QR</span></button>` : ''}
-                          ${user.role === 'resident' && v.status !== 'checked_out' && !v.resident_stamped
-                            ? `<button type="button" class="btn btn-success btn-sm" onclick="Views.residentStampVisitor('${esc(v.id)}', '${esc(v.pass_code)}')"><i data-lucide="badge-check"></i><span>ประทับตรายืนยัน</span></button>`
+                          ${user.role === 'resident' && v.status !== 'checked_out' && (v.resident_response || 'pending') === 'pending'
+                            ? `<button type="button" class="btn btn-success btn-sm" onclick="Views.residentStampVisitor('${esc(v.id)}', '${esc(v.pass_code)}', 'confirm')"><i data-lucide="badge-check"></i><span>ยืนยันมาติดต่อแล้ว</span></button>`
                             : ''}
                           ${canGate ? (
                             v.status === 'pre_approved'
                               ? `<button type="button" class="btn btn-primary btn-sm" onclick="Views.visitorCheckIn('${esc(v.id)}')">Check-In</button>`
                               : v.status === 'checked_in'
-                                ? `<button type="button" class="btn btn-success btn-sm" onclick="Views.visitorCheckOut('${esc(v.id)}')">Check-Out</button>`
+                                ? `<button type="button" class="btn btn-success btn-sm" onclick="Views.visitorCheckOut('${esc(v.id)}', '${esc(v.resident_response || 'pending')}')">Check-Out</button>`
                                 : `<span class="cell-sub">เสร็จสิ้น</span>`
                           ) : ''}
                         </div>
@@ -459,14 +497,80 @@
     }
   }
 
-  async function visitorCheckOut(id) {
+  async function doCheckOut(id, reason = 'normal') {
     try {
-      const res = await API.put(`/api/visitors/${id}/checkout`);
+      const res = await API.put(`/api/visitors/${id}/checkout`, { reason });
       UI.toast(res.message, 'success');
       App.reloadCurrentView();
     } catch (err) {
       UI.toast(err.message, 'error');
     }
+  }
+
+  async function visitorCheckOut(id, residentResponse = 'confirmed') {
+    if (residentResponse === 'confirmed' || residentResponse === 'not_home') {
+      return doCheckOut(id, 'normal');
+    }
+    UI.openModal({
+      title: 'บ้านปลายทางยังไม่ได้กดยืนยันการเข้าพบ',
+      subtitle: 'กรุณาแตะเลือกเหตุผลก่อนปล่อยรถออกโครงการ (ไม่ต้องพิมพ์)',
+      bodyHtml: `
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <button type="button" id="co-not-found" class="btn btn-primary" style="min-height:54px;font-size:15.5px;justify-content:center">
+            <i data-lucide="home"></i><span>🏠 ไม่พบเจ้าของบ้าน (ไม่มีคนอยู่บ้าน) — แจ้งเตือนบ้าน</span>
+          </button>
+          <button type="button" id="co-wrong-house" class="btn btn-gold" style="min-height:54px;font-size:15.5px;justify-content:center">
+            <i data-lucide="undo-2"></i><span>↩️ มาผิดบ้าน / กลับออกไปแล้ว</span>
+          </button>
+          <button type="button" id="co-normal" class="btn btn-success" style="min-height:54px;font-size:15.5px;justify-content:center">
+            <i data-lucide="check-circle-2"></i><span>📞 ยืนยันทางอื่นแล้ว / ปล่อยรถออกปกติ</span>
+          </button>
+          <button type="button" class="btn btn-outline" style="justify-content:center" onclick="UI.closeModal()">ยกเลิก</button>
+        </div>
+      `,
+      onMount: (body) => {
+        body.querySelector('#co-not-found').addEventListener('click', () => { UI.closeModal(); doCheckOut(id, 'not_found'); });
+        body.querySelector('#co-wrong-house').addEventListener('click', () => { UI.closeModal(); doCheckOut(id, 'wrong_house'); });
+        body.querySelector('#co-normal').addEventListener('click', () => { UI.closeModal(); doCheckOut(id, 'normal'); });
+      }
+    });
+  }
+
+  async function openChangeUnitModal(visitorId, currentUnitNo, passCode) {
+    const units = await fetchUnitsOptions();
+    UI.openModal({
+      title: `เปลี่ยนบ้านเลขที่ปลายทาง (${passCode})`,
+      subtitle: `ปัจจุบัน: บ้าน ${currentUnitNo} — แตะเลือกบ้านเลขที่ใหม่ที่ถูกต้อง`,
+      bodyHtml: `
+        <div class="unit-tile-grid" style="max-height:55vh;overflow-y:auto;padding:4px">
+          ${units.map(u => `
+            <button type="button" class="unit-tile ${String(u.unit_number) === String(currentUnitNo) ? 'selected' : ''}" data-new-unit="${esc(u.id)}">
+              <strong>${esc(u.unit_number)}</strong>
+              <span>${esc(u.zone || 'บ้านเลขที่')}</span>
+            </button>
+          `).join('')}
+        </div>
+        <div class="form-actions" style="margin-top:14px">
+          <button type="button" class="btn btn-outline" onclick="UI.closeModal()">ยกเลิก</button>
+        </div>
+      `,
+      onMount: (body) => {
+        body.querySelectorAll('[data-new-unit]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            btn.disabled = true;
+            try {
+              const res = await API.put(`/api/visitors/${visitorId}/change-unit`, { unit_id: btn.dataset.newUnit });
+              UI.toast(res.message, 'success');
+              UI.closeModal();
+              App.reloadCurrentView();
+            } catch (err) {
+              UI.toast(err.message, 'error');
+              btn.disabled = false;
+            }
+          });
+        });
+      }
+    });
   }
 
   function openVisitorPassModal(v) {
@@ -515,10 +619,10 @@
     });
   }
 
-  async function residentStampVisitor(id, passCode) {
+  async function residentStampVisitor(id, passCode, action = 'confirm') {
     try {
-      const res = await API.put(`/api/visitors/${id}/stamp`);
-      UI.toast(res.message || `ประทับตรา ${passCode} เรียบร้อยแล้ว`, 'success');
+      const res = await API.put(`/api/visitors/${id}/stamp`, { action });
+      UI.toast(res.message || `อัปเดตสถานะ ${passCode} เรียบร้อยแล้ว`, action === 'wrong_house' ? 'info' : 'success');
       App.reloadCurrentView();
     } catch (err) {
       UI.toast(err.message, 'error');
@@ -558,9 +662,7 @@
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap">
                   ${UI.statusBadge(v.status)}
-                  ${v.resident_stamped
-                    ? UI.badge('success', `✅ เจ้าของบ้านสแกนประทับตราแล้ว (${UI.formatDateTime(v.resident_stamped_at)})`)
-                    : UI.badge('warning', '⏳ ยังไม่ได้รับการสแกนประทับตราจากบ้านปลายทาง')}
+                  ${residentResponseBadge(v)}
                 </div>
                 <div style="display:flex;gap:10px;margin-top:4px">
                   ${v.status === 'pre_approved'
@@ -576,7 +678,7 @@
               const btnIn = body.querySelector('#qr-act-in');
               const btnOut = body.querySelector('#qr-act-out');
               if (btnIn) btnIn.addEventListener('click', async () => { UI.closeModal(); await visitorCheckIn(v.id); });
-              if (btnOut) btnOut.addEventListener('click', async () => { UI.closeModal(); await visitorCheckOut(v.id); });
+              if (btnOut) btnOut.addEventListener('click', async () => { UI.closeModal(); await visitorCheckOut(v.id, v.resident_response || 'pending'); });
             }
           });
         } catch (err) {
@@ -586,7 +688,7 @@
     });
   }
 
-  Object.assign(window.Views, { renderVisitors, openCreateVisitorModal, openVisitorPassModal, openPlatePhotoModal, openQrScanModal, residentStampVisitor, visitorCheckIn, visitorCheckOut });
+  Object.assign(window.Views, { renderVisitors, openCreateVisitorModal, openVisitorPassModal, openPlatePhotoModal, openQrScanModal, openChangeUnitModal, residentStampVisitor, visitorCheckIn, visitorCheckOut });
 
   document.addEventListener('DOMContentLoaded', () => {
     App.bootPage('visitors', renderVisitors);
