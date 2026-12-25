@@ -36,9 +36,10 @@ const Helpers = (() => {
   }
 
   function unitSelectHtml(units, selectedId = '') {
-    return units.map(u =>
-      `<option value="${esc(u.id)}" ${String(u.id) === String(selectedId) ? 'selected' : ''}>บ้าน ${esc(u.unit_number)} — ${esc(u.owner_name)}</option>`
-    ).join('');
+    return units.map(u => {
+      const label = u.owner_name ? `บ้าน ${esc(u.unit_number)} — ${esc(u.owner_name)}` : `บ้าน ${esc(u.unit_number)}`;
+      return `<option value="${esc(u.id)}" ${String(u.id) === String(selectedId) ? 'selected' : ''}>${label}</option>`;
+    }).join('');
   }
 
   function extractDriveFileId(url) {

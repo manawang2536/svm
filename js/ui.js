@@ -52,10 +52,9 @@ const UI = (() => {
     security: [
       { section: 'ศูนย์รักษาความปลอดภัย' },
       { id: 'dashboard', label: 'แดชบอร์ด รปภ.', icon: 'shield', subtitle: 'ภาพรวมผู้มาติดต่อภายในโครงการและรายการลงทะเบียนล่วงหน้า' },
-      { id: 'visitors', label: 'บันทึกผู้มาติดต่อ (Gate)', icon: 'scan-line', subtitle: 'Check-In / Check-Out รถและผู้มาติดต่อหน้าป้อม' },
+      { id: 'visitors', label: 'บันทึกผู้มาติดต่อ (Gate)', icon: 'scan-line', subtitle: 'สแกน QR / Check-In / Check-Out รถและผู้มาติดต่อหน้าป้อม' },
       { id: 'parcels', label: 'รับฝากพัสดุหน้าป้อม', icon: 'package', subtitle: 'บันทึกพัสดุที่มาส่งนอกเวลาทำการนิติบุคคล' },
       { section: 'ข้อมูลอ้างอิง' },
-      { id: 'units', label: 'ค้นหาบ้านและเบอร์ติดต่อ', icon: 'home', subtitle: 'ตรวจสอบรายชื่อเจ้าของบ้านเพื่อยืนยันการเข้าพบ' },
       { id: 'announcements', label: 'ประกาศและมาตรการ', icon: 'megaphone', subtitle: 'ประกาศด้านความปลอดภัยและกิจกรรมโครงการ' }
     ]
   };

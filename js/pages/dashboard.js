@@ -257,7 +257,10 @@
             <p>${esc(u.house_type || '')} • พื้นที่ ${u.area_sqw || '-'} ตร.ว. • ค่าส่วนกลางรายเดือน ${UI.formatCurrency(u.monthly_fee)}</p>
           </div>
           <div class="action-group">
-            <button type="button" class="btn btn-gold" onclick="Views.openCreateMaintModal()">
+            <button type="button" class="btn btn-gold" onclick="App.navigate('visitors', 'action=scan')">
+              <i data-lucide="qr-code"></i><span>สแกน QR ประทับตราแขก</span>
+            </button>
+            <button type="button" class="btn btn-outline" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.25)" onclick="Views.openCreateMaintModal()">
               <i data-lucide="wrench"></i><span>แจ้งซ่อมออนไลน์</span>
             </button>
             <button type="button" class="btn btn-outline" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.25)" onclick="Views.openCreateVisitorModal()">
@@ -409,21 +412,29 @@
           <div class="card">
             <div class="card-header">
               <h4 class="card-title"><i data-lucide="scan-line"></i>ผู้มาติดต่อที่อยู่ในโครงการ & รอเข้าพบ</h4>
-              <button type="button" class="btn btn-primary btn-sm" onclick="Views.openCreateVisitorModal()">
-                <i data-lucide="plus"></i><span>บันทึกผู้มาติดต่อเข้า</span>
-              </button>
+              <div class="action-group">
+                <button type="button" class="btn btn-gold btn-sm" onclick="App.navigate('visitors', 'action=scan')">
+                  <i data-lucide="qr-code"></i><span>สแกน QR บัตรผ่าน</span>
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="Views.openCreateVisitorModal()">
+                  <i data-lucide="plus"></i><span>บันทึกผู้มาติดต่อเข้า</span>
+                </button>
+              </div>
             </div>
             <div class="card-body no-pad">
               ${data.activeVisitors.length === 0
                 ? UI.emptyStateHtml({ icon: 'shield-check', title: 'ไม่มีผู้มาติดต่อค้างในโครงการ' })
                 : `<div class="table-responsive"><table class="data-table">
-                    <thead><tr><th>ผู้มาติดต่อ / ทะเบียน</th><th>บ้านปลายทาง</th><th>สถานะ</th><th>การจัดการหน้าป้อม</th></tr></thead>
+                    <thead><tr><th>ผู้มาติดต่อ / ทะเบียน</th><th>บ้านปลายทาง</th><th>สถานะ / ประทับตรา</th><th>การจัดการหน้าป้อม</th></tr></thead>
                     <tbody>
                       ${data.activeVisitors.map(v => `
                         <tr>
                           <td><span class="cell-primary">${esc(v.visitor_name)}</span><span class="cell-sub">${esc(v.pass_code)} • ทะเบียน ${esc(v.vehicle_plate)}</span></td>
-                          <td><span class="cell-primary">บ้าน ${esc(v.unit_number)}</span><span class="cell-sub">${esc(v.owner_phone)}</span></td>
-                          <td>${UI.statusBadge(v.status)}</td>
+                          <td><span class="cell-primary">บ้าน ${esc(v.unit_number)}</span></td>
+                          <td>
+                            ${UI.statusBadge(v.status)}
+                            ${v.resident_stamped ? `<div style="margin-top:4px">${UI.badge('success', 'เจ้าของบ้านสแกนแล้ว ✓')}</div>` : `<div style="margin-top:4px">${UI.badge('warning', 'รอเจ้าของบ้านสแกน')}</div>`}
+                          </td>
                           <td>
                             ${v.status === 'pre_approved'
                               ? `<button type="button" class="btn btn-primary btn-sm" onclick="Views.visitorCheckIn('${esc(v.id)}')">Check-In</button>`

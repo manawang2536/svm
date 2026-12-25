@@ -33,7 +33,7 @@
                 <thead>
                   <tr>
                     <th>เลขพัสดุ / ลักษณะ</th>
-                    <th>บ้านเลขที่ / ผู้รับ</th>
+                    <th>${user.role === 'security' ? 'บ้านเลขที่' : 'บ้านเลขที่ / ผู้รับ'}</th>
                     <th>บริษัทขนส่ง</th>
                     <th>เวลารับเข้า</th>
                     <th>สถานะ</th>
@@ -44,7 +44,7 @@
                   ${pg.items.map(p => `
                     <tr>
                       <td><span class="cell-primary">${esc(p.tracking_no)}</span><span class="cell-sub">${esc(p.parcel_type)}${p.notes ? ' • ' + esc(p.notes) : ''}</span></td>
-                      <td><span class="cell-primary">บ้าน ${esc(p.unit_number)}</span><span class="cell-sub">${esc(p.recipient_name)}</span></td>
+                      <td><span class="cell-primary">บ้าน ${esc(p.unit_number)}</span>${user.role !== 'security' && p.recipient_name ? `<span class="cell-sub">${esc(p.recipient_name)}</span>` : ''}</td>
                       <td>${UI.badge('navy', p.courier)}</td>
                       <td>${UI.formatDateTime(p.arrived_at)}</td>
                       <td>

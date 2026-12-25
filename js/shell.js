@@ -175,14 +175,14 @@ const App = (() => {
     if (bottomNav) {
       const mobileTabsByRole = {
         admin: ['dashboard', 'billing', 'finance', 'maintenance'],
-        resident: ['dashboard', 'billing', 'parcels', 'maintenance'],
+        resident: ['dashboard', 'billing', 'visitors', 'maintenance'],
         staff: ['dashboard', 'maintenance', 'parcels', 'facilities'],
-        security: ['dashboard', 'visitors', 'parcels', 'units']
+        security: ['dashboard', 'visitors', 'parcels', 'announcements']
       };
       const shortLabels = {
         dashboard: 'หน้าหลัก', billing: 'ค่าส่วนกลาง', finance: 'รายรับ-จ่าย',
         maintenance: 'แจ้งซ่อม', parcels: 'พัสดุ', visitors: 'ผู้มาติดต่อ',
-        facilities: 'จองพื้นที่', units: 'บ้าน/ลูกบ้าน'
+        facilities: 'จองพื้นที่', units: 'บ้าน/ลูกบ้าน', announcements: 'ประกาศ'
       };
       const tabIds = mobileTabsByRole[currentUser.role] || ['dashboard'];
       const tabLinks = tabIds.map(id => {
