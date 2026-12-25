@@ -22,11 +22,11 @@
 
           <div class="stat-card">
             <div class="stat-top">
-              <span class="stat-label">อัตราการเข้าอยู่อาศัย</span>
-              <div class="stat-icon navy"><i data-lucide="home"></i></div>
+              <span class="stat-label">ผู้อยู่อาศัยในหมู่บ้านทั้งหมด</span>
+              <div class="stat-icon success"><i data-lucide="users"></i></div>
             </div>
-            <div class="stat-value">${s.occupancyRate}%</div>
-            <div class="stat-sub">เข้าอยู่/เช่า ${s.occupiedUnits} จากทั้งหมด ${s.totalUnits} ยูนิต (ว่าง ${s.vacantUnits})</div>
+            <div class="stat-value">${Number(s.totalResidents || 0).toLocaleString('th-TH')} คน</div>
+            <div class="stat-sub">เข้าอยู่/เช่า ${s.occupiedUnits}/${s.totalUnits} ยูนิต (${s.occupancyRate}%) • ผู้มาติดต่อ ${s.activeVisitors}</div>
           </div>
 
           <div class="stat-card">
@@ -44,7 +44,7 @@
               <div class="stat-icon gold"><i data-lucide="wrench"></i></div>
             </div>
             <div class="stat-value">${s.openMaintenance} รายการ</div>
-            <div class="stat-sub">ผู้มาติดต่อในพื้นที่ ${s.activeVisitors} • พัสดุรอรับ ${s.pendingParcels}</div>
+            <div class="stat-sub">บ้านว่าง ${s.vacantUnits} ยูนิต • พัสดุรอรับ ${s.pendingParcels} ชิ้น</div>
           </div>
         </div>
 

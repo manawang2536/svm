@@ -9,8 +9,30 @@
     const { units } = await API.get(`/api/units?${qs}`);
     const isAdmin = user.role === 'admin';
     const pg = UI.paginate(units, filters.page || 1, filters.pageSize || 10);
+    const totalResidents = units.reduce((sum, u) => sum + Number(u.resident_count || 0), 0);
+    const occupiedCount = units.filter(u => u.status === 'occupied' || u.status === 'rented').length;
+    const vacantCount = units.filter(u => u.status === 'vacant').length;
 
     container.innerHTML = `
+      <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:18px">
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">ผู้อยู่อาศัยรวมทั้งหมด</span>
+            <div class="stat-icon success"><i data-lucide="users"></i></div>
+          </div>
+          <div class="stat-value">${totalResidents.toLocaleString('th-TH')} คน</div>
+          <div class="stat-sub">คำนวณจากจำนวนสมาชิกทุกหลังที่แสดง</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">จำนวนบ้าน / ยูนิตทั้งหมด</span>
+            <div class="stat-icon navy"><i data-lucide="home"></i></div>
+          </div>
+          <div class="stat-value">${units.length.toLocaleString('th-TH')} หลัง</div>
+          <div class="stat-sub">เข้าอยู่/เช่า ${occupiedCount} หลัง • บ้านว่าง ${vacantCount} หลัง</div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="toolbar">
           <div class="toolbar-filters">
