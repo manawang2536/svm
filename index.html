@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>SMART VILLAGE MANAGEMENT</title>
+  <script>
+    (function () {
+      var hasSession = localStorage.getItem('svm_auth_token') && localStorage.getItem('svm_user_cache');
+      window.location.replace(hasSession ? 'pages/dashboard.html' : 'pages/login.html');
+    })();
+  </script>
+</head>
+<body></body>
+</html>

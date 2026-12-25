@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#14263D" />
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml" />
+  <title>ประวัติการใช้งานระบบ (Audit Log) — SMART VILLAGE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/base.css?v=20261225-4" />
+  <link rel="stylesheet" href="../css/layout.css?v=20261225-4" />
+  <link rel="stylesheet" href="../css/pages/dashboard.css?v=20261225-4" />
+  <link rel="stylesheet" href="../css/pages/tables.css?v=20261225-4" />
+  <script src="../js/vendor/lucide.min.js"></script>
+</head>
+<body>
+  <div id="global-progress-bar" class="global-progress-bar hidden"></div>
+  <div id="global-status-pill" class="global-status-pill hidden" role="status" aria-live="polite">
+    <span class="mini-spinner"></span>
+    <span id="global-status-text">กำลังดำเนินการ...</span>
+  </div>
+
+  <div id="app-shell" class="app-shell"></div>
+
+  <div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-box" id="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-title">หัวข้อ</h3>
+          <p id="modal-subtitle" class="modal-subtitle hidden"></p>
+        </div>
+        <button type="button" id="modal-close-btn" class="icon-btn" aria-label="ปิดหน้าต่าง">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="../js/api.js?v=20261225-4"></script>
+  <script src="../js/ui.js?v=20261225-4"></script>
+  <script src="../js/helpers.js?v=20261225-4"></script>
+  <script src="../js/shell.js?v=20261225-4"></script>
+  <script src="../js/pages/audit.js?v=20261225-4"></script>
+</body>
+</html>

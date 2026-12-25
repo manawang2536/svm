@@ -1,0 +1,18 @@
+{
+  "name": "SMART VILLAGE MANAGEMENT",
+  "short_name": "Smart Village",
+  "description": "ระบบบริหารจัดการหมู่บ้านอัจฉริยะระดับมืออาชีพ",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#14263D",
+  "theme_color": "#14263D",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

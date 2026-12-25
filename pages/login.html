@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#14263D" />
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml" />
+  <title>เข้าสู่ระบบ — SMART VILLAGE MANAGEMENT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/base.css?v=20261225-4" />
+  <link rel="stylesheet" href="../css/pages/login.css?v=20261225-4" />
+  <script src="../js/vendor/lucide.min.js"></script>
+</head>
+<body>
+  <div id="global-progress-bar" class="global-progress-bar hidden"></div>
+  <div id="global-status-pill" class="global-status-pill hidden" role="status" aria-live="polite">
+    <span class="mini-spinner"></span>
+    <span id="global-status-text">กำลังดำเนินการ...</span>
+  </div>
+
+  <div id="login-screen" class="login-screen">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="brand-emblem"><i data-lucide="building-2"></i></div>
+        <div>
+          <span class="brand-kicker">THE GRAND HERITAGE</span>
+          <h1>SMART VILLAGE</h1>
+          <p>ระบบบริหารจัดการหมู่บ้านอัจฉริยะระดับมืออาชีพ</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="login-form">
+        <div class="form-group">
+          <label for="login-username">ชื่อผู้ใช้งาน (Username)</label>
+          <div class="input-icon">
+            <i data-lucide="user"></i>
+            <input type="text" id="login-username" placeholder="กรอกชื่อผู้ใช้งาน" required autocomplete="username" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="login-password">รหัสผ่าน (Password)</label>
+          <div class="input-icon">
+            <i data-lucide="lock"></i>
+            <input type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password" />
+          </div>
+        </div>
+        <div id="login-error" class="inline-error hidden"></div>
+        <button type="submit" id="login-submit-btn" class="btn btn-primary btn-block">
+          <span>เข้าสู่ระบบ</span>
+          <i data-lucide="arrow-right"></i>
+        </button>
+        <button type="button" id="toggle-demo-btn" class="btn btn-outline btn-block" style="border-color:var(--gold-border);background:var(--gold-soft);color:var(--navy)">
+          <i data-lucide="sparkles"></i>
+          <span>บัญชีทดลองใช้งาน (Demo Account)</span>
+        </button>
+      </form>
+
+      <div id="demo-accounts-panel" class="demo-accounts hidden">
+        <div class="demo-title">เลือกบทบาทเพื่อทดลองเข้าใช้งานทันที (รหัสผ่าน: 123456)</div>
+        <div class="demo-grid">
+          <button type="button" class="demo-btn" data-demo-user="admin">
+            <i data-lucide="shield-check"></i><div><strong>นิติบุคคล (Admin)</strong><span>admin</span></div>
+          </button>
+          <button type="button" class="demo-btn" data-demo-user="staff">
+            <i data-lucide="wrench"></i><div><strong>เจ้าหน้าที่ / ช่าง</strong><span>staff</span></div>
+          </button>
+          <button type="button" class="demo-btn" data-demo-user="resident">
+            <i data-lucide="home"></i><div><strong>ลูกบ้าน (88/12)</strong><span>resident</span></div>
+          </button>
+          <button type="button" class="demo-btn" data-demo-user="security">
+            <i data-lucide="shield"></i><div><strong>รปภ. (Security)</strong><span>security</span></div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="../js/api.js?v=20261225-4"></script>
+  <script src="../js/ui.js?v=20261225-4"></script>
+  <script src="../js/pages/login.js?v=20261225-4"></script>
+</body>
+</html>
