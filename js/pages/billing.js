@@ -89,7 +89,8 @@
                         <div class="action-group">
                           ${b.status === 'paid'
                             ? `<button type="button" class="btn btn-primary btn-sm" onclick='Views.openReceiptModal(${JSON.stringify(b).replace(/'/g, "&#39;")})'><i data-lucide="printer"></i><span>ใบเสร็จ</span></button>
-                               ${b.payment_slip_url ? `<button type="button" class="btn btn-outline btn-sm" onclick="Views.openSlipPreviewModal('${esc(b.payment_slip_url)}', '${esc(b.invoice_no)}')"><i data-lucide="image"></i><span>สลิป</span></button>` : ''}`
+                               ${b.payment_slip_url ? `<button type="button" class="btn btn-outline btn-sm" onclick="Views.openSlipPreviewModal('${esc(b.payment_slip_url)}', '${esc(b.invoice_no)}')"><i data-lucide="image"></i><span>สลิป</span></button>` : ''}
+                               ${isAdmin ? `<button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);border-color:rgba(217,83,79,0.35)" onclick="Views.verifyBillPayment('${esc(b.id)}', '${esc(b.invoice_no)}', 'revoke')" title="ยกเลิกใบเสร็จเพื่อให้ลูกบ้านส่งหลักฐานใหม่"><i data-lucide="rotate-ccw"></i><span>ยกเลิกใบเสร็จ</span></button>` : ''}`
                             : b.status === 'verifying'
                               ? `${b.payment_slip_url ? `<button type="button" class="btn btn-outline btn-sm" onclick="Views.openSlipPreviewModal('${esc(b.payment_slip_url)}', '${esc(b.invoice_no)}')"><i data-lucide="image"></i><span>สลิป</span></button>` : ''}
                                  ${isAdmin
@@ -659,7 +660,18 @@
       }
     };
 
-    if (action === 'reject') {
+    if (action === 'revoke') {
+      await UI.promptDialog({
+        title: `ยกเลิกใบเสร็จรับเงิน (${invoiceNo})`,
+        message: `ใบแจ้งหนี้นี้จะถูกปรับสถานะกลับเป็น "รอชำระ" และล้างสลิปเดิมเพื่อให้ลูกบ้านส่งหลักฐานการโอนเงินใหม่ได้ กรุณาระบุเหตุผล:`,
+        defaultValue: 'สลิปไม่ชัดเจนหรือข้อมูลไม่ถูกต้อง กรุณาส่งหลักฐานการชำระเงินใหม่',
+        confirmText: 'ยืนยันยกเลิกใบเสร็จ',
+        loadingText: 'กำลังยกเลิกใบเสร็จและแจ้งลูกบ้าน...',
+        variant: 'danger',
+        icon: 'rotate-ccw',
+        onConfirm: (reason) => runVerify(reason)
+      });
+    } else if (action === 'reject') {
       await UI.promptDialog({
         title: `ปฏิเสธหลักฐานการโอนเงิน`,
         message: `ระบุเหตุผลสำหรับใบแจ้งหนี้ ${invoiceNo} เพื่อให้ลูกบ้านแนบสลิปใหม่อีกครั้ง`,
