@@ -2,16 +2,35 @@
   const { esc, compressImageFile, fetchUnitsOptions, unitSelectHtml, driveImgUrl, driveViewUrl } = Helpers;
 
   // =========================================================================
-  // ZERO-TYPING SMART GATE MODE (FOR SECURITY ROLE — แตะ & ถ่ายรูป ไม่ต้องพิมพ์!)
+  // SMART GATE MODE (FOR SECURITY ROLE — เลือกบ้าน + กรอกชื่อ ทะเบียน จังหวัด)
   // =========================================================================
+  const THAI_PROVINCES = [
+    'กรุงเทพมหานคร', 'นนทบุรี', 'ปทุมธานี', 'สมุทรปราการ', 'สมุทรสาคร', 'นครปฐม',
+    'กระบี่', 'กาญจนบุรี', 'กาฬสินธุ์', 'กำแพงเพชร', 'ขอนแก่น', 'จันทบุรี', 'ฉะเชิงเทรา',
+    'ชลบุรี', 'ชัยนาท', 'ชัยภูมิ', 'ชุมพร', 'เชียงราย', 'เชียงใหม่', 'ตรัง', 'ตราด', 'ตาก',
+    'นครนายก', 'นครพนม', 'นครราชสีมา', 'นครศรีธรรมราช', 'นครสวรรค์', 'นราธิวาส', 'น่าน',
+    'บึงกาฬ', 'บุรีรัมย์', 'ประจวบคีรีขันธ์', 'ปราจีนบุรี', 'ปัตตานี', 'พระนครศรีอยุธยา',
+    'พะเยา', 'พังงา', 'พัทลุง', 'พิจิตร', 'พิษณุโลก', 'เพชรบุรี', 'เพชรบูรณ์', 'แพร่',
+    'ภูเก็ต', 'มหาสารคาม', 'มุกดาหาร', 'แม่ฮ่องสอน', 'ยโสธร', 'ยะลา', 'ร้อยเอ็ด', 'ระนอง',
+    'ระยอง', 'ราชบุรี', 'ลพบุรี', 'ลำปาง', 'ลำพูน', 'เลย', 'ศรีสะเกษ', 'สกลนคร', 'สงขลา',
+    'สตูล', 'สมุทรสงคราม', 'สระแก้ว', 'สระบุรี', 'สิงห์บุรี', 'สุโขทัย', 'สุพรรณบุรี',
+    'สุราษฎร์ธานี', 'สุรินทร์', 'หนองคาย', 'หนองบัวลำภู', 'อ่างทอง', 'อำนาจเจริญ',
+    'อุดรธานี', 'อุตรดิตถ์', 'อุทัยธานี', 'อุบลราชธานี'
+  ];
+
+  function provinceOptionsHtml(selected = 'กรุงเทพมหานคร') {
+    return `<option value="">-- ไม่ระบุจังหวัด --</option>` + THAI_PROVINCES.map(p =>
+      `<option value="${esc(p)}" ${p === selected ? 'selected' : ''}>${esc(p)}</option>`
+    ).join('');
+  }
+
   let gateState = {
     activeTab: 'entry', // 'entry' | 'inside' | 'pre'
     selectedUnitId: '',
     selectedPurpose: 'เยี่ยมญาติ / พบเจ้าของบ้าน',
     visitorName: '',
     vehiclePlate: '',
-    platePhotoDataUrl: '',
-    idScanned: false
+    vehicleProvince: 'กรุงเทพมหานคร'
   };
 
   const GATE_PURPOSES = [
@@ -39,9 +58,9 @@
       </div>
       <div class="gate-tabs">
         <button type="button" class="gate-tab-btn ${gateState.activeTab === 'entry' ? 'active' : ''}" data-gate-tab="entry">
-          <i data-lucide="camera"></i>
-          <span>บันทึกรถเข้า (ไม่ต้องพิมพ์)</span>
-          <span class="gate-count">แตะ & ถ่ายรูป</span>
+          <i data-lucide="user-plus"></i>
+          <span>บันทึกรถเข้าโครงการ</span>
+          <span class="gate-count">กรอกข้อมูล</span>
         </button>
         <button type="button" class="gate-tab-btn ${gateState.activeTab === 'inside' ? 'active' : ''}" data-gate-tab="inside">
           <i data-lucide="car"></i>
@@ -89,7 +108,6 @@
                     ? UI.badge('success', `✅ เจ้าของบ้านสแกนประทับตราแล้ว (${UI.formatDateTime(v.resident_stamped_at)})`)
                     : UI.badge('warning', '⏳ รอเจ้าของบ้านปลายทางสแกนประทับตรา (E-Stamp)')}
                 </div>
-                ${v.plate_photo_url ? `<img src="${esc(driveImgUrl(v.plate_photo_url, 600))}" referrerpolicy="no-referrer" alt="รูปป้ายทะเบียน" style="width:100%;max-height:150px;object-fit:cover;border-radius:10px;border:1px solid var(--border);cursor:pointer" onclick="Views.openPlatePhotoModal('${esc(v.plate_photo_url)}', '${esc(v.vehicle_plate)}')" />` : ''}
                 <div style="display:grid;grid-template-columns:auto 1fr;gap:8px">
                   <button type="button" class="btn btn-outline" style="min-height:52px" onclick='Views.openVisitorPassModal(${JSON.stringify(v).replace(/'/g, "&#39;")})'>
                     <i data-lucide="qr-code"></i><span>QR</span>
@@ -153,41 +171,21 @@
       </div>
 
       <div class="gate-step-box">
-        <h4 class="gate-step-title"><span class="gate-step-num">3</span>ถ่ายรูปบัตร & ป้ายทะเบียน (AI อ่านและกรอกให้เองอัตโนมัติ)</h4>
-        <div class="camera-grid">
-          <div class="camera-card ${gateState.idScanned ? 'scanned' : ''}" id="cam-card-id">
-            <input type="file" id="cam-id-input" accept="image/*" capture="environment" class="hidden" />
-            <button type="button" id="cam-id-btn" class="camera-trigger-btn">
-              <i data-lucide="credit-card"></i><span>📷 ถ่ายรูปบัตร (อ่านชื่อเอง)</span>
-            </button>
-            <div id="cam-id-status" style="font-size:13px;color:var(--text-muted)">
-              ${gateState.idScanned ? UI.badge('success', 'อ่านชื่อสำเร็จ • ไม่เก็บรูปบัตร (PDPA)') : 'ระบบอ่านเฉพาะชื่อ-สกุล ไม่เก็บเลข 13 หลักและไม่เก็บรูปบัตร'}
-            </div>
-          </div>
-
-          <div class="camera-card ${gateState.platePhotoDataUrl ? 'scanned' : ''}" id="cam-card-plate">
-            <input type="file" id="cam-plate-input" accept="image/*" capture="environment" class="hidden" />
-            <button type="button" id="cam-plate-btn" class="camera-trigger-btn gold">
-              <i data-lucide="camera"></i><span>🚗 ถ่ายรูปป้ายทะเบียนรถ</span>
-            </button>
-            <img id="cam-plate-preview" src="${esc(gateState.platePhotoDataUrl)}" alt="ป้ายทะเบียน" class="plate-preview-img ${gateState.platePhotoDataUrl ? '' : 'hidden'}" />
-            <div id="cam-plate-status" style="font-size:13px;color:var(--text-muted)">
-              ${gateState.platePhotoDataUrl ? UI.badge('success', 'ถ่ายรูปป้ายทะเบียนแล้ว') : 'ถ่ายให้เห็นตัวอักษรและจังหวัดชัดเจน'}
-            </div>
-          </div>
+        <h4 class="gate-step-title"><span class="gate-step-num">3</span>กรอกชื่อผู้มาติดต่อ เลขทะเบียนรถ และจังหวัด</h4>
+        <div class="form-group" style="margin-bottom:14px">
+          <label>ชื่อผู้มาติดต่อ *</label>
+          <input type="text" id="gate-name-input" class="gate-big-input" value="${esc(gateState.visitorName)}" placeholder="เช่น นายสมชาย ใจดี" autocomplete="off" />
         </div>
-      </div>
-
-      <div class="gate-step-box">
-        <h4 class="gate-step-title"><span class="gate-step-num">4</span>ตรวจสอบข้อมูลที่ AI อ่านได้ แล้วกดบันทึก</h4>
-        <div class="form-grid-2" style="margin-bottom:16px">
+        <div class="form-grid-2" style="margin-bottom:18px">
           <div class="form-group">
-            <label>ชื่อผู้มาติดต่อ (AI เติมให้อัตโนมัติ)</label>
-            <input type="text" id="gate-name-input" class="gate-big-input" value="${esc(gateState.visitorName)}" placeholder="ถ่ายรูปบัตรเพื่อเติมชื่ออัตโนมัติ" />
+            <label>เลขทะเบียนรถ</label>
+            <input type="text" id="gate-plate-input" class="gate-big-input" value="${esc(gateState.vehiclePlate)}" placeholder="เช่น 1กข 4567" autocomplete="off" />
           </div>
           <div class="form-group">
-            <label>ทะเบียนรถ (AI เติมให้อัตโนมัติ)</label>
-            <input type="text" id="gate-plate-input" class="gate-big-input" value="${esc(gateState.vehiclePlate)}" placeholder="ถ่ายรูปป้ายทะเบียนเพื่อเติมอัตโนมัติ" />
+            <label>จังหวัด</label>
+            <select id="gate-province-select" class="gate-big-input">
+              ${provinceOptionsHtml(gateState.vehicleProvince)}
+            </select>
           </div>
         </div>
         <button type="button" id="gate-submit-btn" class="btn btn-success gate-submit-btn">
@@ -215,78 +213,10 @@
 
     const nameInput = document.getElementById('gate-name-input');
     const plateInput = document.getElementById('gate-plate-input');
+    const provinceSelect = document.getElementById('gate-province-select');
     nameInput.addEventListener('input', () => { gateState.visitorName = nameInput.value; });
     plateInput.addEventListener('input', () => { gateState.vehiclePlate = plateInput.value; });
-
-    // Camera 1: ID Card -> AI OCR (Name ONLY, image discarded!)
-    const idBtn = document.getElementById('cam-id-btn');
-    const idFile = document.getElementById('cam-id-input');
-    const idStatus = document.getElementById('cam-id-status');
-    idBtn.addEventListener('click', () => idFile.click());
-    idFile.addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      idBtn.disabled = true;
-      idStatus.innerHTML = '<span class="mini-spinner"></span> กำลังให้ AI อ่านชื่อจากบัตร (ไม่เก็บรูป)...';
-      try {
-        const dataUrl = await compressImageFile(file, 1000, 0.85);
-        const res = await API.post('/api/ocr/scan', { type: 'id_card', image_data_url: dataUrl });
-        if (res.visitor_name) {
-          gateState.visitorName = res.visitor_name;
-          gateState.idScanned = true;
-          nameInput.value = res.visitor_name;
-          document.getElementById('cam-card-id').classList.add('scanned');
-          idStatus.innerHTML = UI.badge('success', `อ่านชื่อแล้ว: ${res.visitor_name} (ไม่เก็บรูปบัตร)`);
-          UI.toast(res.message, 'success');
-        } else {
-          idStatus.innerHTML = UI.badge('warning', 'อ่านชื่อไม่ชัด กรุณาถ่ายใหม่ในที่สว่าง');
-          UI.toast(res.message, 'info');
-        }
-      } catch (err) {
-        idStatus.innerHTML = UI.badge('danger', err.message);
-        UI.toast(err.message, 'error');
-      } finally {
-        idBtn.disabled = false;
-        idFile.value = '';
-      }
-    });
-
-    // Camera 2: License Plate -> AI OCR + keep plate thumbnail to store
-    const plateBtn = document.getElementById('cam-plate-btn');
-    const plateFile = document.getElementById('cam-plate-input');
-    const plateImg = document.getElementById('cam-plate-preview');
-    const plateStatus = document.getElementById('cam-plate-status');
-    plateBtn.addEventListener('click', () => plateFile.click());
-    plateFile.addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      plateBtn.disabled = true;
-      plateStatus.innerHTML = '<span class="mini-spinner"></span> กำลังให้ AI อ่านป้ายทะเบียนรถ...';
-      try {
-        const dataUrl = await compressImageFile(file, 900, 0.82);
-        gateState.platePhotoDataUrl = dataUrl;
-        plateImg.src = dataUrl;
-        plateImg.classList.remove('hidden');
-        document.getElementById('cam-card-plate').classList.add('scanned');
-
-        const res = await API.post('/api/ocr/scan', { type: 'license_plate', image_data_url: dataUrl });
-        if (res.vehicle_plate) {
-          gateState.vehiclePlate = res.vehicle_plate;
-          plateInput.value = res.vehicle_plate;
-          plateStatus.innerHTML = UI.badge('success', `อ่านทะเบียนแล้ว: ${res.vehicle_plate}`);
-          UI.toast(res.message, 'success');
-        } else {
-          plateStatus.innerHTML = UI.badge('warning', 'บันทึกรูปแล้ว (อ่านตัวอักษรไม่ชัด)');
-        }
-      } catch (err) {
-        // Still keep the photo even if OCR API key isn't configured yet!
-        plateStatus.innerHTML = UI.badge('warning', 'ถ่ายรูปทะเบียนแล้ว (' + err.message + ')');
-        UI.toast('ถ่ายรูปป้ายทะเบียนแล้ว แต่ AI OCR ยังไม่พร้อม: ' + err.message, 'info');
-      } finally {
-        plateBtn.disabled = false;
-        plateFile.value = '';
-      }
-    });
+    provinceSelect.addEventListener('change', () => { gateState.vehicleProvince = provinceSelect.value; });
 
     // Giant Submit Check-In
     const submitBtn = document.getElementById('gate-submit-btn');
@@ -295,28 +225,33 @@
         UI.toast('กรุณาแตะเลือกบ้านเลขที่ในขั้นตอนที่ 1 ก่อนครับ', 'error');
         return;
       }
-      const vName = (nameInput.value || '').trim() || 'ผู้มาติดต่อ (บันทึกด้วยภาพ)';
-      const vPlate = (plateInput.value || '').trim() || '-';
+      const vName = (nameInput.value || '').trim();
+      if (!vName) {
+        UI.toast('กรุณากรอกชื่อผู้มาติดต่อก่อนครับ', 'error');
+        nameInput.focus();
+        return;
+      }
+      const plateNo = (plateInput.value || '').trim();
+      const prov = (provinceSelect.value || '').trim();
+      const fullPlate = plateNo ? (prov ? `${plateNo} ${prov}` : plateNo) : '-';
+
       submitBtn.disabled = true;
       submitBtn.innerHTML = '<span class="mini-spinner"></span><span>กำลังบันทึกรถเข้าโครงการ...</span>';
       try {
         const res = await API.post('/api/visitors', {
           unit_id: gateState.selectedUnitId,
           visitor_name: vName,
-          vehicle_plate: vPlate,
-          purpose: gateState.selectedPurpose,
-          plate_photo_data_url: gateState.platePhotoDataUrl || ''
+          vehicle_plate: fullPlate,
+          purpose: gateState.selectedPurpose
         });
         UI.toast(res.message, 'success');
-        // Reset wizard and switch to "รถอยู่ในโครงการ"
         gateState = {
           activeTab: 'inside',
           selectedUnitId: '',
           selectedPurpose: 'เยี่ยมญาติ / พบเจ้าของบ้าน',
           visitorName: '',
           vehiclePlate: '',
-          platePhotoDataUrl: '',
-          idScanned: false
+          vehicleProvince: 'กรุงเทพมหานคร'
         };
         await renderSecurityGateMode(mainContainer, user);
         if (res.visitor) openVisitorPassModal(res.visitor);
@@ -400,7 +335,6 @@
                       </td>
                       <td>
                         <div class="action-group">
-                          ${v.plate_photo_url ? `<button type="button" class="btn btn-outline btn-sm" onclick="Views.openPlatePhotoModal('${esc(v.plate_photo_url)}', '${esc(v.vehicle_plate)}')"><i data-lucide="image"></i><span>รูปทะเบียน</span></button>` : ''}
                           ${v.status !== 'checked_out' ? `<button type="button" class="btn btn-outline btn-sm" onclick='Views.openVisitorPassModal(${JSON.stringify(v).replace(/'/g, "&#39;")})'><i data-lucide="qr-code"></i><span>บัตรผ่าน QR</span></button>` : ''}
                           ${user.role === 'resident' && v.status !== 'checked_out' && !v.resident_stamped
                             ? `<button type="button" class="btn btn-success btn-sm" onclick="Views.residentStampVisitor('${esc(v.id)}', '${esc(v.pass_code)}')"><i data-lucide="badge-check"></i><span>ประทับตรายืนยัน</span></button>`
@@ -468,7 +402,13 @@
             <div class="form-group"><label>เบอร์โทรศัพท์</label><input name="visitor_phone" placeholder="08x-xxx-xxxx" /></div>
           </div>
           <div class="form-grid-2">
-            <div class="form-group"><label>ทะเบียนรถ</label><input name="vehicle_plate" placeholder="เช่น 1กข 4567 กทม" /></div>
+            <div class="form-group"><label>เลขทะเบียนรถ</label><input name="vehicle_plate_no" placeholder="เช่น 1กข 4567" /></div>
+            <div class="form-group">
+              <label>จังหวัด</label>
+              <select name="vehicle_province">${provinceOptionsHtml('กรุงเทพมหานคร')}</select>
+            </div>
+          </div>
+          <div class="form-grid-2">
             <div class="form-group">
               <label>วัตถุประสงค์ *</label>
               <select name="purpose">
@@ -479,8 +419,8 @@
                 <option value="ติดต่อธุระส่วนตัว">ติดต่อธุระส่วนตัว</option>
               </select>
             </div>
+            <div class="form-group"><label>หมายเหตุ</label><input name="notes" placeholder="รายละเอียดเพิ่มเติม เช่น นัดเวลา 14:00 น." /></div>
           </div>
-          <div class="form-group"><label>หมายเหตุ</label><input name="notes" placeholder="รายละเอียดเพิ่มเติม เช่น นัดเวลา 14:00 น." /></div>
           <div class="form-actions">
             <button type="button" class="btn btn-outline" onclick="UI.closeModal()">ยกเลิก</button>
             <button type="submit" class="btn btn-primary">${isResident ? 'ลงทะเบียนล่วงหน้า' : 'บันทึกเข้าโครงการ'}</button>
@@ -491,6 +431,11 @@
         body.querySelector('#vis-form').addEventListener('submit', async (e) => {
           e.preventDefault();
           const fd = Object.fromEntries(new FormData(e.target).entries());
+          const plateNo = (fd.vehicle_plate_no || '').trim();
+          const prov = (fd.vehicle_province || '').trim();
+          fd.vehicle_plate = plateNo ? (prov ? `${plateNo} ${prov}` : plateNo) : '-';
+          delete fd.vehicle_plate_no;
+          delete fd.vehicle_province;
           try {
             const res = await API.post('/api/visitors', fd);
             UI.toast(res.message, 'success');
